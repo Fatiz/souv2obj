@@ -139,18 +139,46 @@ class InputParser:
         self.matParser.createFile(model.name)
         print("Created - " + model.name + '.obj!')
 
+    def LightColor(self, material):
+        """The diffuse colour of the Lights1 entry a face is drawn with,
+        or white when the face has no (known) light."""
+        if material is not None:
+            colors = self.matParser.ColorDict.get(material[0], [])
+            if material[1] < len(colors):
+                return colors[material[1]]
+        return (255, 255, 255)
+
     def WritePly(self, model):
+        # PLY stores colour per vertex, so a vertex shared by faces drawn
+        # with different lights is written once per colour.
+        vertices = []
+        lookup = {}
+        faces = []
+        for face, material in model.faces:
+            color = self.LightColor(material)
+            indices = []
+            for index in face:
+                key = (index, color)
+                if key not in lookup:
+                    lookup[key] = len(vertices)
+                    vertices.append((model.vertices[index], color))
+                indices.append(lookup[key])
+            faces.append(indices)
+
         with open(model.name + '.ply', 'w') as PlyFile:
             PlyFile.write('ply\nformat ascii 1.0\n')
-            PlyFile.write('element vertex {}\n'.format(len(model.vertices)))
+            PlyFile.write('element vertex {}\n'.format(len(vertices)))
             for axis in ('x', 'y', 'z'):
                 PlyFile.write('property float {}\n'.format(axis))
-            PlyFile.write('element face {}\n'.format(len(model.faces)))
+            for channel in ('red', 'green', 'blue', 'alpha'):
+                PlyFile.write('property uchar {}\n'.format(channel))
+            PlyFile.write('element face {}\n'.format(len(faces)))
             PlyFile.write('property list uchar uint vertex_indices\n')
             PlyFile.write('end_header\n')
-            for vertex in model.vertices:
-                PlyFile.write('{} {} {}\n'.format(vertex[0], vertex[1], vertex[2]))
-            for face, material in model.faces:
+            for vertex, color in vertices:
+                PlyFile.write('{} {} {} {} {} {} 255\n'.format(
+                    vertex[0], vertex[1], vertex[2], color[0], color[1], color[2]))
+            for face in faces:
                 PlyFile.write('3 {} {} {}\n'.format(*face))
         print("Created - " + model.name + '.ply!')
 

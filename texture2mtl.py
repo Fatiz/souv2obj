@@ -6,6 +6,7 @@ class MaterialParser:
         self.file = file
         self.MaterialDict = {}
         self.TextureList = []
+        self.ColorDict = {}  # Lights1 name -> list of (r, g, b)
         self.CLRLIST_FLAG = 0
         self.scanFile(self.file)
         #print(self.MaterialDict.values())
@@ -32,6 +33,7 @@ class MaterialParser:
                 self.CLRLIST_FLAG = 1
                 #self.colorIndex = 1
                 self.MaterialDict[MaterialName] = []
+                self.ColorDict[MaterialName] = []
                 continue
             
             if(line.lstrip()[:len("gs_Tani_LoadTextureImage2")] == "gs_Tani_LoadTextureImage2"):
@@ -46,6 +48,7 @@ class MaterialParser:
             if(self.CLRLIST_FLAG == 1):
                 r,g,b = (((re.search(r'(?<=\()[^,]*,[^,]*,[^,]*(?=\))',line)).group(0)).replace(' ', '')).split(',')
                 
+                self.ColorDict[MaterialName].append((int(r), int(g), int(b)))
                 #print(r,g,b)
                 self.MaterialDict[MaterialName].append(
                     "newmtl "+MaterialName+" "+(str(len(self.MaterialDict[MaterialName])))+' '+"""

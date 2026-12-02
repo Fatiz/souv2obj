@@ -1,5 +1,5 @@
+import argparse
 import re
-import sys
 
 import texture2mtl
 
@@ -139,16 +139,41 @@ class InputParser:
         self.matParser.createFile(model.name)
         print("Created - " + model.name + '.obj!')
 
-    def CreateObjects(self):
+    def WritePly(self, model):
+        with open(model.name + '.ply', 'w') as PlyFile:
+            PlyFile.write('ply\nformat ascii 1.0\n')
+            PlyFile.write('element vertex {}\n'.format(len(model.vertices)))
+            for axis in ('x', 'y', 'z'):
+                PlyFile.write('property float {}\n'.format(axis))
+            PlyFile.write('element face {}\n'.format(len(model.faces)))
+            PlyFile.write('property list uchar uint vertex_indices\n')
+            PlyFile.write('end_header\n')
+            for vertex in model.vertices:
+                PlyFile.write('{} {} {}\n'.format(vertex[0], vertex[1], vertex[2]))
+            for face, material in model.faces:
+                PlyFile.write('3 {} {} {}\n'.format(*face))
+        print("Created - " + model.name + '.ply!')
+
+    def CreateObjects(self, formats=('obj',)):
         print('Creating found vertex objects!')
         for name, commands in self.ObjectListDict.items():
             model = self.BuildModel(name, commands)
             if not model.faces:
                 print("No triangles in " + name + ".. Skipping")
                 continue
-            self.WriteObj(model)
+            if 'obj' in formats:
+                self.WriteObj(model)
+            if 'ply' in formats:
+                self.WritePly(model)
 
 
 if __name__ == "__main__":
-    inputParser = InputParser(sys.argv[1])
-    inputParser.CreateObjects()
+    argParser = argparse.ArgumentParser(
+        description='Convert a sou,v / .sou display list file into 3D model files.')
+    argParser.add_argument('file', help='the sou,v or .sou file to convert')
+    argParser.add_argument('-f', '--format', choices=('obj', 'ply', 'both'), default='obj',
+                           help='output format (default: obj)')
+    args = argParser.parse_args()
+    formats = ('obj', 'ply') if args.format == 'both' else (args.format,)
+    inputParser = InputParser(args.file)
+    inputParser.CreateObjects(formats)

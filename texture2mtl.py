@@ -5,6 +5,7 @@ class MaterialParser:
     def __init__(self, file):
         self.file = file
         self.MaterialDict = {}
+        self.TextureList = []
         self.CLRLIST_FLAG = 0
         self.scanFile(self.file)
         #print(self.MaterialDict.values())
@@ -36,11 +37,11 @@ class MaterialParser:
             if(line.lstrip()[:len("gs_Tani_LoadTextureImage2")] == "gs_Tani_LoadTextureImage2"):
                 TextureName = re.search(r'(?<=\().+?(?=\,)', line).group()
                 #print("Found texture used -", TextureName)
-                self.MaterialDict[TextureName] = TextureName 
+                self.TextureList.append(TextureName)
             elif(line.lstrip()[:len('gsDPSetTextureImage')] == 'gsDPSetTextureImage'):
                 TextureName = re.search(r'\b\w+(?=\))', line).group()
                 #print("Found texture used -", TextureName)
-                self.MaterialDict[TextureName] = TextureName 
+                self.TextureList.append(TextureName)
 
             if(self.CLRLIST_FLAG == 1):
                 r,g,b = (((re.search(r'(?<=\()[^,]*,[^,]*,[^,]*(?=\))',line)).group(0)).replace(' ', '')).split(',')

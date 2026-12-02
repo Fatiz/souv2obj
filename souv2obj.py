@@ -15,6 +15,11 @@ SP_2TRIANGLES = re.compile(
     r'gsSP2Triangles\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*\w+\s*,'
     r'\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)')
 SP_LIGHT = re.compile(r'gsSPLight\(\s*\(?\s*&\s*(\w+)\s*\[\s*(\d+)\s*\]')
+# Commands whose 4th and 5th arguments are the texture width and height
+TEXTURE_LOAD = re.compile(
+    r'(?:gs_Tani_LoadTextureImage2|gsDPLoadTextureBlock)\(\s*\w+\s*,\s*\w+\s*,\s*\w+\s*,'
+    r'\s*(\d+)\s*,\s*(\d+)')
+DEFAULT_TEXTURE_SIZE = (32, 32)
 
 
 def parse_expr(text):
@@ -26,13 +31,28 @@ def parse_expr(text):
     return sum(int(term) for term in re.findall(r'[+-]?\d+', text))
 
 
+def texture_uv(record, textureSize):
+    """Convert a Vtx record's s/t to UV coordinates.
+
+    s and t are S10.5 fixed point texel coordinates, so divide by 32 to get
+    texels and by the texture size to get UVs. V is flipped because the N64
+    puts t=0 at the top of the texture while OBJ/PLY put v=0 at the bottom.
+    """
+    if len(record) < 6:
+        return (0.0, 0.0)
+    width, height = textureSize
+    return (record[4] / 32 / width, 1 - record[5] / 32 / height)
+
+
 class Model:
     """A mesh built from one Gfx display list, independent of output format."""
 
     def __init__(self, name):
         self.name = name
         self.vertices = []  # raw Vtx records: x, y, z, flag, s, t, r/nx, g/ny, b/nz, a
+        self.uvs = []       # (u, v) per vertex, in the 0-1 range of the bound texture
         self.faces = []     # (vertex indices, material) where material is (light, index) or None
+        self.textured = False
 
 
 class InputParser:
@@ -82,7 +102,13 @@ class InputParser:
         slots = {}
         lookup = {}
         material = None
+        textureSize = DEFAULT_TEXTURE_SIZE
         for line in commands:
+            match = TEXTURE_LOAD.search(line)
+            if match:
+                textureSize = (int(match.group(1)), int(match.group(2)))
+                model.textured = True
+                continue
             match = SP_LIGHT.search(line)
             if match:
                 material = (match.group(1), int(match.group(2)))
@@ -119,7 +145,9 @@ class InputParser:
                         break
                     if key not in lookup:
                         lookup[key] = len(model.vertices)
-                        model.vertices.append(records[key[1]])
+                        record = records[key[1]]
+                        model.vertices.append(record)
+                        model.uvs.append(texture_uv(record, textureSize))
                     face.append(lookup[key])
                 if face:
                     model.faces.append((tuple(face), material))
@@ -130,12 +158,20 @@ class InputParser:
             ObjFile.write('mtllib {}.mtl\n'.format(model.name))
             for vertex in model.vertices:
                 ObjFile.write('v {} {} {}\n'.format(vertex[0], vertex[1], vertex[2]))
+            if model.textured:
+                for u, v in model.uvs:
+                    ObjFile.write('vt {:.6f} {:.6f}\n'.format(u, v))
             currentMaterial = None
             for face, material in model.faces:
                 if material is not None and material != currentMaterial:
                     ObjFile.write('usemtl {} {}\n'.format(material[0], material[1]))
                     currentMaterial = material
-                ObjFile.write('f {} {} {}\n'.format(*(index + 1 for index in face)))
+                if model.textured:
+                    # vertices and UVs share indices, so each corner is i/i
+                    corners = ('{0}/{0}'.format(index + 1) for index in face)
+                else:
+                    corners = (str(index + 1) for index in face)
+                ObjFile.write('f {} {} {}\n'.format(*corners))
         self.matParser.createFile(model.name)
         print("Created - " + model.name + '.obj!')
 
@@ -161,7 +197,7 @@ class InputParser:
                 key = (index, color)
                 if key not in lookup:
                     lookup[key] = len(vertices)
-                    vertices.append((model.vertices[index], color))
+                    vertices.append((model.vertices[index], model.uvs[index], color))
                 indices.append(lookup[key])
             faces.append(indices)
 
@@ -170,14 +206,19 @@ class InputParser:
             PlyFile.write('element vertex {}\n'.format(len(vertices)))
             for axis in ('x', 'y', 'z'):
                 PlyFile.write('property float {}\n'.format(axis))
+            if model.textured:
+                for axis in ('s', 't'):
+                    PlyFile.write('property float {}\n'.format(axis))
             for channel in ('red', 'green', 'blue', 'alpha'):
                 PlyFile.write('property uchar {}\n'.format(channel))
             PlyFile.write('element face {}\n'.format(len(faces)))
             PlyFile.write('property list uchar uint vertex_indices\n')
             PlyFile.write('end_header\n')
-            for vertex, color in vertices:
-                PlyFile.write('{} {} {} {} {} {} 255\n'.format(
-                    vertex[0], vertex[1], vertex[2], color[0], color[1], color[2]))
+            for vertex, uv, color in vertices:
+                PlyFile.write('{} {} {} '.format(vertex[0], vertex[1], vertex[2]))
+                if model.textured:
+                    PlyFile.write('{:.6f} {:.6f} '.format(uv[0], uv[1]))
+                PlyFile.write('{} {} {} 255\n'.format(color[0], color[1], color[2]))
             for face in faces:
                 PlyFile.write('3 {} {} {}\n'.format(*face))
         print("Created - " + model.name + '.ply!')

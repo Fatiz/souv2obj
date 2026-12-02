@@ -26,7 +26,7 @@ class MaterialParser:
             if(line[:2] == "};"):
                 self.CLRLIST_FLAG = 0
             if(line[:len("static Lights1")] == "static Lights1"):
-                MaterialName = re.search('(?<=1).+?(?=\[)', line).group().lstrip()
+                MaterialName = re.search(r'(?<=1).+?(?=\[)', line).group().lstrip()
                 #print("Object colors found for -", MaterialName)
                 self.CLRLIST_FLAG = 1
                 #self.colorIndex = 1
@@ -34,7 +34,7 @@ class MaterialParser:
                 continue
             
             if(line.lstrip()[:len("gs_Tani_LoadTextureImage2")] == "gs_Tani_LoadTextureImage2"):
-                TextureName = re.search('(?<=\().+?(?=\,)', line).group()
+                TextureName = re.search(r'(?<=\().+?(?=\,)', line).group()
                 #print("Found texture used -", TextureName)
                 self.MaterialDict[TextureName] = TextureName 
             elif(line.lstrip()[:len('gsDPSetTextureImage')] == 'gsDPSetTextureImage'):
@@ -43,7 +43,7 @@ class MaterialParser:
                 self.MaterialDict[TextureName] = TextureName 
 
             if(self.CLRLIST_FLAG == 1):
-                r,g,b = (((re.search('(?<=\()[^,]*,[^,]*,[^,]*(?=\))',line)).group(0)).replace(' ', '')).split(',')
+                r,g,b = (((re.search(r'(?<=\()[^,]*,[^,]*,[^,]*(?=\))',line)).group(0)).replace(' ', '')).split(',')
                 
                 #print(r,g,b)
                 self.MaterialDict[MaterialName].append(

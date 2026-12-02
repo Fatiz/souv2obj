@@ -24,14 +24,14 @@ class InputParser:
         for line in souv:
 
             if(line[:10] == "static Vtx"):
-                VertexDictName = re.search('.+?(?=\[)', line[11:]).group()
+                VertexDictName = re.search(r'.+?(?=\[)', line[11:]).group()
                 self.VTXLIST_FLAG = 1
                 continue
             if(line[:len("static Gfx")] == "static Gfx" or line[:len("Gfx")] == "Gfx" ):
 
                 self.ObjectCount = self.ObjectCount + 1
                 self.OBJLIST_FLAG = 1
-                ObjectDictName = re.search('(?<=x).+?(?=\[)', line).group().lstrip()
+                ObjectDictName = re.search(r'(?<=x).+?(?=\[)', line).group().lstrip()
                 continue
             elif(line[:2] == "};"):
                 if(self.VTXLIST_FLAG==1):
@@ -45,7 +45,7 @@ class InputParser:
                     ObjectDictName = None
                 continue
             if(self.VTXLIST_FLAG == 1):
-                VertexListBuffer.append((((re.search('(?<={)[^,]*,[^,]*,[^,]*', line)).group(0)).replace(' ','')).split(','))
+                VertexListBuffer.append((((re.search(r'(?<={)[^,]*,[^,]*,[^,]*', line)).group(0)).replace(' ','')).split(','))
             if(self.OBJLIST_FLAG == 1):
                 ObjectListBuffer.append(line)
         print("Amount of potential objects found is",self.ObjectCount)
@@ -58,9 +58,9 @@ class InputParser:
             if(line.lstrip()[:len('gsSPVertex')] == 'gsSPVertex'):
                 if(startCount == -1):
                     try:
-                        startCount = int((re.search('\[\s*(.*?)\s*\]', line.lstrip())).group(1))
+                        startCount = int((re.search(r'\[\s*(.*?)\s*\]', line.lstrip())).group(1))
                     except:
-                        startCount = int((re.search('\[\s*(.*)\s*\-', line.lstrip())).group(1))
+                        startCount = int((re.search(r'\[\s*(.*)\s*\-', line.lstrip())).group(1))
                     finalCount = startCount
                 finalCount = finalCount + int(line.split(',')[1])
         return(startCount, finalCount)
@@ -73,25 +73,25 @@ class InputParser:
             if(line.lstrip()[:len('gsSPVertex')] == 'gsSPVertex'):
                 try:
                     if(faceOffset == 0):
-                        initalFaceOffset = int((re.search('\[\s*(.*?)\s*\]', line.lstrip())).group(1))
-                    faceOffset = int((re.search('\[\s*(.*?)\s*\]', line.lstrip())).group(1)) +1    
+                        initalFaceOffset = int((re.search(r'\[\s*(.*?)\s*\]', line.lstrip())).group(1))
+                    faceOffset = int((re.search(r'\[\s*(.*?)\s*\]', line.lstrip())).group(1)) +1    
                 except:
                     if(faceOffset == 0):
-                        initalFaceOffset = int((re.search('\[\s*(.*?)\s*\]', line.lstrip())).group(1)) 
-                    faceOffset = int((re.search('\[\s*(.*)\s*\-', line.lstrip())).group(1)) +1
+                        initalFaceOffset = int((re.search(r'\[\s*(.*?)\s*\]', line.lstrip())).group(1)) 
+                    faceOffset = int((re.search(r'\[\s*(.*)\s*\-', line.lstrip())).group(1)) +1
             if(line.lstrip()[:len("gsSPLight")]=='gsSPLight'):
-                materialName = re.search('(?<=&).+?(?=\[)', line.lstrip()).group()
-                materialIndex = int(re.findall('\[\s*(.*?)\s*\]',line)[0])
+                materialName = re.search(r'(?<=&).+?(?=\[)', line.lstrip()).group()
+                materialIndex = int(re.findall(r'\[\s*(.*?)\s*\]',line)[0])
                 ObjFaceList.append('usemtl {} {}\n'.format(materialName,materialIndex))
             if(line.lstrip()[:len('gsSP1Triangle')] == 'gsSP1Triangle'):
-                v1,v2,v3 = (re.search('(?<=\()[^,]*,[^,]*,[^,]*(?=\,)', line)).group().split(',')
+                v1,v2,v3 = (re.search(r'(?<=\()[^,]*,[^,]*,[^,]*(?=\,)', line)).group().split(',')
                 ObjFaceList.append('f '+str(int(v1)+(faceOffset-initalFaceOffset))+' '+str(int(v2)+(faceOffset-initalFaceOffset))+' '+str(int(v3)+(faceOffset-initalFaceOffset))+' '+'\n')
         return ObjFaceList
 
     def GetObjectVertexList(self, obj):
         for line in obj:
             if(line.lstrip()[:len('gsSPVertex')] == 'gsSPVertex'):
-                ObjectName = re.search('(?<=&).+?(?=\[)', line.lstrip()).group()
+                ObjectName = re.search(r'(?<=&).+?(?=\[)', line.lstrip()).group()
                 print("GetObjectVertexList is returning -", ObjectName)
                 return ObjectName
 

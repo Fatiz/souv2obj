@@ -127,6 +127,7 @@ class InputParser:
 
     def WriteObj(self, model):
         with open(model.name + '.obj', 'w') as ObjFile:
+            ObjFile.write('mtllib {}.mtl\n'.format(model.name))
             for vertex in model.vertices:
                 ObjFile.write('v {} {} {}\n'.format(vertex[0], vertex[1], vertex[2]))
             currentMaterial = None

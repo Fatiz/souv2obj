@@ -1,0 +1,12 @@
+# Virtual environment
+.venv/
+
+# Python caches
+__pycache__/
+*.pyc
+
+# Converter output written to the repository root while testing
+/*.obj
+/*.mtl
+/*.ply
+/*.png

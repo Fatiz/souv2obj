@@ -17,7 +17,7 @@ class TextureParser:
         for line in textureFile:
             if(line[:len("static unsigned short")] == "static unsigned short"):
                 self.READFLAG = 1
-                textureDictBuffer = re.search('.+?(?=\[)',line[len("static unsigned short"):]).group()
+                textureDictBuffer = re.search(r'.+?(?=\[)',line[len("static unsigned short"):]).group().strip()
                 self.textureDict[textureDictBuffer] = []
                 continue
             if(line[:2] == "};"):

@@ -1,0 +1,3 @@
+# Only h2png needs these; souv2obj and texture2mtl use the standard library.
+pillow>=10.0
+numpy>=1.24
